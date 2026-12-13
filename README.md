@@ -15,6 +15,19 @@ Custom Graphical Nintendo Switch bootloader, firmware patcher, tools, and many m
 The matching relocatable emuMMC source patch and reproducible KIPM build
 instructions are available in [`patches/emummc`](patches/emummc).
 
+This fork reports hekate version 6.5.6 and Nyx version 1.9.5. Hekate compares
+payload versions when chain-loading `bootloader/update.bin`; a running newer
+payload can replace an older update, while a newer installed update can be
+loaded instead. Equal versions do not replace each other. Check all payload
+copies when switching builds.
+
+The 23.6.0 FS identification and `nogc` entries are experimental and have
+not been tested on hardware. The bundled relocatable emuMMC KIPM corresponds
+to upstream emuMMC commit `4852243f` and includes its 23.6.0 FS tables; older KIPMs do
+not support them. The upstream 23.6.0 FAT-only table assigns the same
+offset to the GC and NAND accessors, so FAT-only emuMMC requires further
+verification before use. The 23.6.0 KIPM has not been hardware tested.
+
 
 - [Features](#features)
 - [Bootloader folders and files](#bootloader-folders-and-files)

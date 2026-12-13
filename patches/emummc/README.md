@@ -11,31 +11,54 @@ Python 3 converter and adds a reproducible `kipm` build target.
 
 ## Upstream base
 
-- Project: [Atmosphere-NX/Atmosphere](https://github.com/Atmosphere-NX/Atmosphere)
-- Tag: `1.11.2`
-- Commit: `5388824be146a89619e8d641acd64599cf1c5f62`
+- Project: [m4xw/emummc](https://github.com/m4xw/emummc)
+- Branch: `develop`
+- Bundled source revision: `4852243f8a9f4c90d0a06b01a2be5606c79b4a60`
+
+The bundled `bootloader/sys/emummc.kipm` corresponds to this emuMMC revision
+with the relocation patch and includes the 23.6.0 FS tables. Its SHA-256
+is `2b4a29a0c55705367924de9b35cd81027556ab7301c7a3807e341d8c956907ac`.
+The KIPM requires hardware testing before release.
+
+The upstream 23.6.0 FAT-only table assigns `0x1B5840` to both GC and NAND
+accessors. This build retains the upstream table unchanged; FAT-only emuMMC
+requires further verification before use. The exFAT table uses separate offsets.
 
 The patch changes only these emuMMC files:
 
 ```text
-emummc/Makefile
-emummc/build.sh
-emummc/source/main.c
-emummc/tools/kip1converter.py
+Makefile
+build.sh
+source/main.c
+tools/kip1converter.py
 ```
 
 ## Apply and build
 
-From a clean checkout of Atmosphere `1.11.2`:
+The clone does not update itself: fetch `develop` before every build.
+The following builds the fetched commit in a separate directory without
+changing the clone or silently falling back to an older revision. Set
+`EMUMMC_REPO` and `PATCH` to the absolute paths of the clone and this patch:
 
 ```sh
-git apply /path/to/atmosphere-1.11.2-fs-overlay.patch
-cd emummc
-./build.sh
+set -euo pipefail
+git -C "$EMUMMC_REPO" fetch origin develop
+commit="$(git -C "$EMUMMC_REPO" rev-parse --verify 'FETCH_HEAD^{commit}')"
+printf 'Building emuMMC commit %s\n' "$commit"
+build_dir="$(mktemp -d)"
+git -C "$EMUMMC_REPO" archive "$commit" | tar -xf - -C "$build_dir"
+git -C "$build_dir" apply --ignore-space-change --check -p2 "$PATCH"
+git -C "$build_dir" apply --ignore-space-change -p2 "$PATCH"
+make -C "$build_dir" -j4 kipm
+printf 'Built KIPM: %s/emummc.kipm\n' "$build_dir"
 ```
 
+If the patch no longer applies to a newer upstream revision, the build stops;
+review and update the patch rather than omitting relocation. The temporary
+directory remains available for inspection and manual cleanup.
+
 Requirements are devkitPro with devkitA64 and libnx, `hactool`, GNU Make, and
-Python 3. The build produces `emummc/emummc.kipm`.
+Python 3. The build produces `emummc.kipm` in the temporary build directory.
 
 Install the resulting file at:
 
